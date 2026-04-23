@@ -2,15 +2,18 @@
 <html lang="en">
 
 <head>
-  <title>3D Yangın Eğitim Simülatörü</title>
+  <title>3D Gaz Sızıntısı & Havalandırma Simülatörü</title>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
   <link type="text/css" rel="stylesheet" href="/styles/style.css" />
 </head>
 
 <body>
+  <!-- Full-screen danger overlay (tinted based on gas concentration) -->
+  <div id="danger-overlay"></div>
+
   <div id="ui-container">
-    <!-- Crosshair / Nişangah -->
+    <!-- Crosshair -->
     <div id="crosshair" style="
           position: fixed;
           top: 50%;
@@ -26,10 +29,12 @@
           box-shadow: 0 0 4px rgba(0,0,0,0.5);
           display: none;
         "></div>
+
     <div id="title">
-      <h1>🔥 Yangın Acil Durum Eğitim Simülatörü - 3D</h1>
+      <h1>💨 Gaz Sızıntısı & Havalandırma Simülatörü - 3D</h1>
     </div>
 
+    <!-- Scenario instructions panel -->
     <div id="instructions" class="collapsed">
       <h3 id="instructionsToggle" style="cursor: pointer; user-select: none; margin-bottom: 0">
         📋 Senaryo:
@@ -37,49 +42,47 @@
       </h3>
       <div id="instructionsContent">
         <p style="font-style: italic; color: #ffaa00">
-          Ofiste masa altındaki ısıtıcı arızalandı ve
-          <strong>elektrik yangını</strong> başladı!
+          Ofisteki bir boru hattında <strong>gaz sızıntısı</strong> tespit edildi!
+          Konsantrasyon yükselmeden ortamı havalandırmanız gerekiyor.
         </p>
         <h4>Ne Yapacaksınız?</h4>
-        <p>
-          <strong>1.</strong> 🚨 Alarm butonuna HEMEN basın! (Süre önemli!)
-        </p>
-        <p><strong>2.</strong> 🧯 Doğru yangın söndürücüyü seçin:</p>
+        <p><strong>1.</strong> 🔍 Gaz dedektörünüzle sızıntı kaynağını tespit edin.</p>
+        <p><strong>2.</strong> 🌀 Vantilatörleri açın:</p>
         <ul style="margin-left: 20px; font-size: 12px">
-          <li>
-            <strong style="color: #ff0000">ABC Toz</strong> - Elektrik için
-            uygun ✓
-          </li>
-          <li>
-            <strong style="color: #888">CO2</strong> - Elektrik için uygun ✓
-          </li>
-          <li>
-            <strong style="color: #4af">SU</strong> - ELEKTRİK İÇİN TEHLİKELİ!
-            ✗
-          </li>
+          <li>Sağ duvardaki <strong style="color: #4af">Vantilatör 1</strong> – [E] ile açın</li>
+          <li>Arka duvardaki <strong style="color: #4af">Vantilatör 2</strong> – [E] ile açın</li>
         </ul>
-        <p>
-          <strong>3.</strong> 🎮 Yangın tüpünün
-          <strong>koluna tıklayarak</strong> aktif edin!
-        </p>
-        <p><strong>4.</strong> 📏 Yangına yaklaşın ve 3 saniye tutun!</p>
-        <p>
-          <strong>5.</strong> ⏰ Yangın 40 saniyede gelişmiş aşamaya geçer!
-        </p>
-        <p><strong>DİKKAT:</strong> Gelişmiş aşamada müdahale çok riskli!</p>
+        <p><strong>3.</strong> 🪟 Pencereleri açarak gazı dışarı atın:</p>
+        <ul style="margin-left: 20px; font-size: 12px">
+          <li>Sol duvardaki <strong style="color: #4af">Pencere 1</strong> – [E] ile açın</li>
+          <li>Arka duvardaki <strong style="color: #4af">Pencere 2</strong> – [E] ile açın</li>
+        </ul>
+        <p><strong>4.</strong> 📊 Sağ üstteki konsantrasyon göstergesini takip edin.</p>
+        <p><strong>5.</strong> ⚠️ %60 üzerinde ALARM çalar – hızlı hareket edin!</p>
+        <p><strong>DİKKAT:</strong> Konsantrasyon %100'e ulaşırsa senaryo başarısız!</p>
       </div>
     </div>
 
+    <!-- Gas concentration gauge (top right) -->
+    <div id="gas-gauge">
+      <div class="gauge-label">💨 Gaz Konsantrasyonu</div>
+      <div class="gauge-bar-container">
+        <div id="concentration-bar" class="gauge-bar"></div>
+      </div>
+      <div id="concentration-text" class="gauge-pct">0%</div>
+    </div>
+
+    <!-- Timer -->
     <div id="timer" style="
           position: fixed;
-          top: 70px;
+          top: 170px;
           right: 20px;
           background: rgba(0, 0, 0, 0.9);
           color: #00ff00;
-          padding: 10px 20px;
+          padding: 8px 16px;
           border-radius: 8px;
           border: 2px solid #00ff00;
-          font-size: 16px;
+          font-size: 14px;
           font-weight: bold;
           pointer-events: none;
           display: none;
@@ -88,60 +91,55 @@
       ⏱️ Geçen Süre: 0.0s
     </div>
 
-    <!-- Kontrol Bilgilendirme Ekranı -->
+    <!-- Controls intro screen -->
     <div id="controls-intro" style="
           position: fixed;
           top: 50%;
           left: 50%;
           transform: translate(-50%, -50%);
           background: rgba(26, 26, 46, 0.95);
-          border: 4px solid #4caf50;
+          border: 4px solid #00cc88;
           border-radius: 20px;
           padding: 40px;
           color: white;
           z-index: 200;
-          display: none; /* JS ile açılacak */
+          display: none;
           text-align: center;
           max-width: 600px;
           width: 90%;
           box-shadow: 0 0 50px rgba(0,0,0,0.8);
         ">
-      <h2 style="color: #4caf50; font-size: 32px; margin-bottom: 30px; text-transform: uppercase;">🎮 Simülasyon
-        Kontrolleri</h2>
+      <h2 style="color: #00cc88; font-size: 28px; margin-bottom: 30px; text-transform: uppercase;">
+        🎮 Simülasyon Kontrolleri
+      </h2>
 
       <div style="display: flex; justify-content: space-around; margin-bottom: 40px; flex-wrap: wrap; gap: 20px;">
-        <!-- WASD -->
         <div style="text-align: center;">
           <div style="font-size: 40px; margin-bottom: 10px;">⌨️</div>
           <div style="font-weight: bold; color: #ffaa00; font-size: 24px;">W A S D</div>
           <div style="color: #aaa;">Hareket Et</div>
         </div>
-
-        <!-- MOUSE -->
         <div style="text-align: center;">
           <div style="font-size: 40px; margin-bottom: 10px;">🖱️</div>
           <div style="font-weight: bold; color: #ffaa00; font-size: 24px;">MOUSE</div>
           <div style="color: #aaa;">Çevreyi İncele</div>
         </div>
-
-        <!-- E KEY -->
         <div style="text-align: center;">
           <div style="font-size: 40px; margin-bottom: 10px;">👉</div>
           <div style="font-weight: bold; color: #ffaa00; font-size: 24px;">[ E ] TUŞU</div>
-          <div style="color: #aaa;">Etkileşim / Seçim</div>
+          <div style="color: #aaa;">Etkileşim / Aç-Kapat</div>
         </div>
       </div>
 
-      <div
-        style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; margin-bottom: 30px; font-style: italic;">
-        <p>💡 İpucu: Nesnelerin üzerine gelince ipuçları görünecektir.</p>
+      <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; margin-bottom: 30px; font-style: italic;">
+        <p>💡 İpucu: Dedektörünüz (sağ altta) yeşilden kırmızıya döndüğünde sızıntıya yakınsınız!</p>
       </div>
 
       <div style="margin-bottom: 30px; display: flex; gap: 15px; justify-content: center;">
         <input type="text" id="userName" placeholder="Adınız" style="
           padding: 15px;
           border-radius: 10px;
-          border: 2px solid #4caf50;
+          border: 2px solid #00cc88;
           background: rgba(255, 255, 255, 0.9);
           color: #333;
           font-size: 16px;
@@ -150,7 +148,7 @@
         <input type="text" id="userSurname" placeholder="Soyadınız" style="
           padding: 15px;
           border-radius: 10px;
-          border: 2px solid #4caf50;
+          border: 2px solid #00cc88;
           background: rgba(255, 255, 255, 0.9);
           color: #333;
           font-size: 16px;
@@ -159,7 +157,7 @@
       </div>
 
       <button onclick="validateAndStart()" style="
-            background: linear-gradient(145deg, #4caf50, #45a049);
+            background: linear-gradient(145deg, #00cc88, #009966);
             color: white;
             border: none;
             border-radius: 10px;
@@ -173,7 +171,7 @@
       </button>
     </div>
 
-    <!-- Senaryo Başlat Butonu -->
+    <!-- Start scenario button -->
     <div id="startScenarioBtn" style="
           position: fixed;
           top: 45%;
@@ -183,8 +181,8 @@
           display: none;
           z-index: 150;
         ">
-      <button onclick="window.fireSimulation.startScenario()" style="
-            background: linear-gradient(145deg, #4caf50, #45a049);
+      <button onclick="window.gasSimulation.startScenario()" style="
+            background: linear-gradient(145deg, #00cc88, #009966);
             color: white;
             border: 4px solid #ffffff;
             border-radius: 15px;
@@ -192,7 +190,7 @@
             font-size: 24px;
             font-weight: bold;
             cursor: pointer;
-            box-shadow: 0 8px 20px rgba(76, 175, 80, 0.6);
+            box-shadow: 0 8px 20px rgba(0, 204, 136, 0.6);
             transition: all 0.3s ease;
             text-transform: uppercase;
           " onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
@@ -200,12 +198,7 @@
       </button>
     </div>
 
-    <div id="alarm-section" style="display: none">
-      <button id="alarmButton" onclick="activateAlarm()">
-        🚨 YANGIN ALARMI BAS
-      </button>
-    </div>
-
+    <!-- Message box -->
     <div id="messageBox" style="
           position: fixed;
           top: 50%;
@@ -226,12 +219,29 @@
           box-shadow: 0 0 30px rgba(255, 170, 0, 0.8);
         "></div>
 
-    <div id="fireStatus">Yangın Durumu: Beklemede</div>
+    <!-- Gas status bar (bottom center) -->
+    <div id="gasStatus">💨 Gaz Durumu: Beklemede</div>
 
-    <div id="info">Web Tabanlı 3D Yangın Eğitimi | ISG Simülasyonu</div>
+    <!-- Gas detector panel (bottom right) -->
+    <div id="detector-panel">
+      <div class="detector-label">🔍 Gaz Dedektörü</div>
+      <div id="detector-reading" class="detector-reading">0 ppm</div>
+      <div class="detector-hint">Sızıntıya yaklaştıkça kırmızıya döner</div>
+    </div>
+
+    <!-- Ventilation status panel (bottom left) -->
+    <div id="ventilation-panel">
+      <div class="vent-label">🌀 Havalandırma Durumu</div>
+      <div id="fan1-status" class="vent-item">Vantilatör 1: <span class="vent-off">KAPALI</span></div>
+      <div id="fan2-status" class="vent-item">Vantilatör 2: <span class="vent-off">KAPALI</span></div>
+      <div id="win1-status" class="vent-item">Pencere 1: <span class="vent-off">KAPALI</span></div>
+      <div id="win2-status" class="vent-item">Pencere 2: <span class="vent-off">KAPALI</span></div>
+    </div>
+
+    <div id="info">Web Tabanlı 3D Gaz Sızıntısı Simülasyonu | ISG Eğitimi</div>
   </div>
 
-  <!-- Sonuç Ekranı -->
+  <!-- Result screen -->
   <div id="resultScreen" style="
         position: fixed;
         top: 0;
@@ -249,11 +259,9 @@
           background: #1a1a2e;
           padding: 40px;
           border-radius: 20px;
-          border: 3px solid #4caf50;
+          border: 3px solid #00cc88;
         ">
-      <h1 id="resultTitle" style="text-align: center; font-size: 32px; margin-bottom: 20px">
-        Sonuç
-      </h1>
+      <h1 id="resultTitle" style="text-align: center; font-size: 32px; margin-bottom: 20px">Sonuç</h1>
 
       <p id="resultText" style="
             font-size: 18px;
@@ -264,24 +272,17 @@
           "></p>
 
       <div style="display: flex; justify-content: space-around; margin: 30px 0">
-        <div style="
-              background: rgba(255, 255, 255, 0.1);
-              padding: 20px;
-              border-radius: 10px;
-              text-align: center;
-            ">
+        <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; text-align: center;">
           <h3 style="color: #ffaa00">Puan</h3>
           <p id="scoreText" style="font-size: 24px; font-weight: bold"></p>
         </div>
-
-        <div style="
-              background: rgba(255, 255, 255, 0.1);
-              padding: 20px;
-              border-radius: 10px;
-              text-align: center;
-            ">
+        <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; text-align: center;">
           <h3 style="color: #4af">Süre</h3>
           <p id="timeText" style="font-size: 24px; font-weight: bold"></p>
+        </div>
+        <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; text-align: center;">
+          <h3 style="color: #0f9">Maks. Konsantrasyon</h3>
+          <p id="maxConcText" style="font-size: 24px; font-weight: bold"></p>
         </div>
       </div>
 
@@ -297,7 +298,7 @@
 
       <div style="text-align: center; margin-top: 30px">
         <button onclick="location.reload()" style="
-              background: linear-gradient(145deg, #4caf50, #45a049);
+              background: linear-gradient(145deg, #00cc88, #009966);
               color: white;
               border: none;
               border-radius: 10px;
@@ -314,20 +315,18 @@
       <div style="
             margin-top: 30px;
             padding: 20px;
-            background: rgba(76, 175, 80, 0.1);
-            border-left: 4px solid #4caf50;
+            background: rgba(0, 204, 136, 0.1);
+            border-left: 4px solid #00cc88;
             border-radius: 5px;
             color: #ddd;
           ">
-        <h4 style="color: #4caf50">📚 Öğrenilenler:</h4>
+        <h4 style="color: #00cc88">📚 Öğrenilenler:</h4>
         <ul style="line-height: 1.8">
-          <li>
-            Elektrik yangınlarında su kullanılmaz (elektrik çarpma riski)
-          </li>
-          <li>ABC veya CO2 söndürücüler elektrik yangınları için uygundur</li>
-          <li>İlk 60 saniye kritiktir - hızlı karar şarttır</li>
-          <li>Yangın gelişmiş aşamaya geçerse odayı terk edin</li>
-          <li>Kapıyı kapatarak oksijen kesilmesini sağlayın</li>
+          <li>Gaz sızıntısı tespit edilince hızlı hareket edilmeli</li>
+          <li>Havalandırma sistemleri (vantilatör + pencere) birlikte kullanılmalı</li>
+          <li>Gaz dedektörü sızıntı kaynağını bulmada kritik öneme sahiptir</li>
+          <li>Konsantrasyon %60'ı geçmeden müdahale edilmeli</li>
+          <li>Tehlikeli seviyelerde alanı terk edin ve 112'yi arayın</li>
         </ul>
       </div>
     </div>
@@ -345,19 +344,10 @@
   <script type="module" src="/main.js"></script>
 
   <script>
-    // Global fonksiyon - alarm butonuna erişim için
-    window.activateAlarm = function () {
-      // main.js'deki fonksiyonu çağır
-      if (window.fireSimulation && window.fireSimulation.activateAlarm) {
-        window.fireSimulation.activateAlarm();
-      }
-    };
-
-    // Senaryo penceresi açılır-kapanır özelliği
+    // Collapsible instructions
     document.addEventListener("DOMContentLoaded", function () {
       const instructionsDiv = document.getElementById("instructions");
       const toggleButton = document.getElementById("instructionsToggle");
-      const toggleIcon = document.getElementById("toggleIcon");
 
       if (toggleButton && instructionsDiv) {
         toggleButton.addEventListener("click", function () {
@@ -366,7 +356,7 @@
       }
     });
 
-    // Giriş Kontrolü ve Başlatma
+    // Validate user input and start room tour
     window.validateAndStart = function () {
       const name = document.getElementById("userName").value.trim();
       const surname = document.getElementById("userSurname").value.trim();
@@ -376,23 +366,18 @@
         return;
       }
 
-      // Bilgileri sakla
       window.userData = {
         name: name,
         surname: surname,
         startTime: new Date().toLocaleString()
       };
 
-      // Ekranı Geç ve Oda Turunu Başlat
       const controlsIntro = document.getElementById("controls-intro");
-
       if (controlsIntro) controlsIntro.style.display = "none";
 
-      // Oda turunu otomatik başlat
-      if (window.fireSimulation && window.fireSimulation.runRoomTour) {
-        window.fireSimulation.runRoomTour();
+      if (window.gasSimulation && window.gasSimulation.runRoomTour) {
+        window.gasSimulation.runRoomTour();
       } else {
-        // Fallback (eğer fonksiyon yoksa eski davranış)
         const startBtn = document.getElementById("startScenarioBtn");
         if (startBtn) startBtn.style.display = "block";
       }
