@@ -235,9 +235,10 @@ let startTime = 0;
 let userScore = 0;
 let decisionLog = [];
 let scenarioEnded = false;
+let successPending = false;
 
 // Leak source world position
-const leakSourcePosition = new THREE.Vector3(-1.5, 0.3, -2.0);
+const leakSourcePosition = new THREE.Vector3(-1.5, 0.35, -2.35);
 
 // Ventilation objects
 const fans = [];      // fan state objects
@@ -933,8 +934,16 @@ function updateGasConcentration(dt) {
   updateConcentrationUI();
 
   // Success condition: concentration drops to safe level after meaningful accumulation
-  if (maxGasConcentration >= 15 && gasConcentration <= 5 && !scenarioEnded) {
-    setTimeout(() => { if (!scenarioEnded) endScenario("success"); }, 1500);
+  const ventsActive =
+    fans.some((f) => f.active) || windows_arr.some((w) => w.open);
+  const peakReached = maxGasConcentration >= 10;
+  const safeNow = gasConcentration <= 6;
+  if (peakReached && safeNow && ventsActive && !successPending && !scenarioEnded) {
+    successPending = true;
+    showMessage("✅ Konsantrasyon güvenli seviyeye düştü! Oda temizleniyor...", 1500);
+    setTimeout(() => {
+      if (!scenarioEnded) endScenario("success");
+    }, 1500);
   }
 
   // Failure condition
@@ -1019,24 +1028,29 @@ function updateGasDetector() {
   if (!gasDetectorScreen || !gasLeaking) return;
 
   const dist = camera.position.distanceTo(leakSourcePosition);
-  const maxRange = 6.5;
+  const maxRange = 3.2;
   const t = THREE.MathUtils.clamp(1.0 - dist / maxRange, 0, 1);
 
-  // Green (far/safe) → Red (near/danger)
-  const r = t;
-  const g = 1.0 - t * 0.85;
-  gasDetectorMat.color.setRGB(r, g, 0);
-  gasDetectorMat.emissive.setRGB(r * 0.7, g * 0.4, 0);
+  // Three-stop linear lerp: green(0,1,0) → yellow(1,1,0) → red(1,0,0)
+  const r = Math.min(1, t * 2);
+  const g = Math.min(1, (1 - t) * 2);
+
+  // Match the PPM text ratio (g scaled to ~0.78) so the LED reads the same
+  // hue on-screen instead of being blown out by bloom.
+  const lr = r;
+  const lg = g * (200 / 255);
+  gasDetectorMat.color.setRGB(lr, lg, 0);
+  gasDetectorMat.emissive.setRGB(lr, lg, 0);
+  gasDetectorMat.emissiveIntensity = 0.35;
 
   const reading = Math.round(t * 100);
   const readingEl = document.getElementById("detector-reading");
   if (readingEl) {
     readingEl.textContent = reading + " ppm";
     readingEl.style.color = `rgb(${Math.round(r * 255)}, ${Math.round(g * 200)}, 0)`;
-    readingEl.style.textShadow = `0 0 8px rgb(${Math.round(r * 255)}, ${Math.round(g * 200)}, 0)`;
+    readingEl.style.textShadow = `0 0 10px rgb(${Math.round(r * 255)}, ${Math.round(g * 200)}, 0)`;
   }
 
-  // Update detector panel border color
   const panel = document.getElementById("detector-panel");
   if (panel) {
     panel.style.borderColor = `rgb(${Math.round(r * 255)}, ${Math.round(g * 200)}, 0)`;
